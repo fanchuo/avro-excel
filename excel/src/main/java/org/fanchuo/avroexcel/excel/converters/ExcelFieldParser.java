@@ -254,7 +254,7 @@ public class ExcelFieldParser implements IExcelFieldParser {
     registry.put(Schema.Type.FIXED, new FixedExcelFieldParser());
   }
 
-  public ParserResult checkCompatible(Schema s, Cell cell, CellAddress address) {
+  public ParserResult parse(Schema s, Cell cell, CellAddress address) {
     List<Schema> schemas = ParserTools.flatten(s, x -> registry.containsKey(x.getType()));
     ParserResult fallbackResult = null;
     for (Schema schema : schemas) {

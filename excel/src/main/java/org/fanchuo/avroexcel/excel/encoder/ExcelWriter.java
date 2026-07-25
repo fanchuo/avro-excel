@@ -25,7 +25,7 @@ public class ExcelWriter implements GenericRecordConsumer {
   private final Sheet sheet;
   private final IExcelFieldFormater excelFieldFormater;
   private final int col;
-  private final HeaderInfo root;
+  private final HeaderInfo headerInfo;
   private Zone zone = Zone.ODD;
   private int idx;
 
@@ -41,10 +41,10 @@ public class ExcelWriter implements GenericRecordConsumer {
     this.excelFieldFormater = excelFieldFormater;
     this.col = col;
     this.idx = row;
-    this.root = HeaderInfoAvroSchemaReader.visitSchema(null, schema);
-    this.writeHeaders(this.col, this.idx, root, this.idx + root.rowSpan);
-    this.color(this.col, this.idx, root.colSpan, root.rowSpan, Zone.HEADER);
-    this.idx = this.idx + root.rowSpan;
+    this.headerInfo = HeaderInfoAvroSchemaReader.visitSchema(null, schema);
+    this.writeHeaders(this.col, this.idx, headerInfo, this.idx + headerInfo.rowSpan);
+    this.color(this.col, this.idx, headerInfo.colSpan, headerInfo.rowSpan, Zone.HEADER);
+    this.idx = this.idx + headerInfo.rowSpan;
   }
 
   private Row getRow(int row) {
@@ -244,7 +244,7 @@ public class ExcelWriter implements GenericRecordConsumer {
 
   @Override
   public void close() throws IOException {
-    finalize(this.col, this.root.colSpan);
+    finalize(this.col, this.headerInfo.colSpan);
     try {
       workbook.write(this.outputStream);
     } finally {
@@ -255,10 +255,10 @@ public class ExcelWriter implements GenericRecordConsumer {
   @Override
   public void writeRecord(GenericRecord record) {
     RecordGeometry recordGeometry = RecordGeometryAvroReader.visitRecord(record);
-    this.color(this.col, this.idx, this.root.colSpan, recordGeometry.rowSpan, this.zone);
+    this.color(this.col, this.idx, this.headerInfo.colSpan, recordGeometry.rowSpan, this.zone);
     this.writeRecord(
         record,
-        this.root,
+        this.headerInfo,
         recordGeometry,
         this.col,
         this.idx,

@@ -304,3 +304,118 @@ For dictionaries, this is likely, but the column names are '\#size' '\#k' and '\
     <td>d</td>
   </tr>
 </table>
+
+##### Unions types
+
+First case we consider is union between scalar and struct types. Here is an example with geolocations. It might be encoded as a couple of latitude and longitude, or a geohash. Note the usage of special field name '.value' to encode the case of a scalar in an union type.
+
+<table>
+  <tr>
+    <th rowspan="2">town</th>
+    <th rowspan="2">country</th>
+    <th colspan="3">location</th>
+  </tr>
+  <tr>
+    <th>latitude</th>
+    <th>longitude</th>
+    <th>.value</th>
+  </tr>
+  <tr>
+    <td>Paris</td>
+    <td>France</td>
+    <td>48.8566</td>
+    <td>2.3522</td>
+    <td></td>
+  </tr>
+  <tr>
+    <td>Berlin</td>
+    <td>Germany</td>
+    <td>52.5200</td>
+    <td>13.4050</td>
+    <td></td>
+  </tr>
+  <tr>
+    <td>Tokyo</td>
+    <td>Japan</td>
+    <td></td>
+    <td></td>
+    <td>xn76ur</td>
+  </tr>
+</table>
+
+It means typically that :
+```
+record1.town = 'Paris'
+record1.country = 'France'
+record1.location.latitude = 48.8566
+record1.location.longitude = 2.3522
+
+record2.town = 'Berlin'
+record2.country = 'Germany'
+record2.location.latitude = 52.5200
+record2.location.longitude = 13.4050
+
+record3.town = 'Tokyo'
+record3.country = 'Japan'
+record3.location = 'xn76ur'
+```
+
+As an example of encoding an union type for 2 structs, we can consider cartesian and polar coordinates.
+
+<table>
+  <tr>
+    <th rowspan="2">point_id</th>
+    <th colspan="4">coordinates</th>
+  </tr>
+  <tr>
+    <th>x</th>
+    <th>y</th>
+    <th>rho</th>
+    <th>theta</th>
+  </tr>
+  <tr>
+    <td>A</td>
+    <td>3.2</td>
+    <td>5.1</td>
+    <td></td>
+    <td></td>
+  </tr>
+  <tr>
+    <td>B</td>
+    <td></td>
+    <td></td>
+    <td>4</td>
+    <td>3.14</td>
+  </tr>
+</table>
+
+A last example is when you want to optionally encode in a list, you can make a union type between a scalar and a list.
+
+<table>
+  <tr>
+    <th rowspan="2">name</th>
+    <th colspan="3">clients</th>
+  </tr>
+  <tr>
+    <th>.value</th>
+    <th>*size</th>
+    <th>*</th>
+  </tr>
+  <tr>
+    <td>Alice</td>
+    <td>Charlie</td>
+    <td></td>
+    <td></td>
+  </tr>
+  <tr>
+    <td>Bob</td>
+    <td></td>
+    <td rowspan="2">*</td>
+    <td>Dany</td>
+  </tr>
+  <tr>
+    <td></td>
+    <td></td>
+    <td>Edward</td>
+  </tr>
+</table>

@@ -64,8 +64,7 @@ public class ExcelReader implements GenericRecordIterator {
     Map<Schema, Object> excelRecords = new HashMap<>();
     Map<Schema, ErrorMessage> failure = new HashMap<>();
     for (Schema schema : schemas) {
-      var parserResult =
-          this.excelFieldParser.checkCompatible(schema, c, new CellAddress(row, col));
+      var parserResult = this.excelFieldParser.parse(schema, c, new CellAddress(row, col));
       if (parserResult.isCompatible()) {
         excelRecords.put(schema, parserResult.value);
       } else failure.put(schema, parserResult.errorMessage);

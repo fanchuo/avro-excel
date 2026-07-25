@@ -8,7 +8,7 @@ import org.fanchuo.avroexcel.core.avroutil.Type;
 import org.fanchuo.avroexcel.excel.infer.InferSchemaException;
 
 public interface IExcelFieldParser {
-  ParserResult checkCompatible(Schema s, Cell cell, CellAddress address);
+  ParserResult parse(Schema s, Cell cell, CellAddress address);
 
   Type guessType(Cell cell, CellAddress address) throws InferSchemaException;
 }
