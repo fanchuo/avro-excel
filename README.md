@@ -309,6 +309,26 @@ For dictionaries, this is likely, but the column names are '\#size' '\#k' and '\
 
 First case we consider is union between scalar and struct types. Here is an example with geolocations. It might be encoded as a couple of latitude and longitude, or a geohash. Note the usage of special field name '.value' to encode the case of a scalar in an union type.
 
+The schema
+```json
+{
+  "type": "record",
+  "name": "Town",
+  "fields": [
+    {"name": "town", "type": "string"},
+    {"name": "country", "type": "string"},
+    {"name": "location", "type": [
+      "string",
+      {"type":  "record", "name": "Coordinates", "fields":  [
+        {"name": "latitude", "type": "double"},
+        {"name": "longitude", "type": "double"}
+      ]}
+    ]}
+  ]
+}
+```
+
+Then an example data structure
 <table>
   <tr>
     <th rowspan="2">town</th>
@@ -361,6 +381,27 @@ record3.location = 'xn76ur'
 ```
 
 As an example of encoding an union type for 2 structs, we can consider cartesian and polar coordinates.
+
+The schema
+```json
+{
+  "type": "record",
+  "name": "Coordinates",
+  "fields": [
+    {"name": "point_id", "type": "string"},
+    {"name": "coordinates", "type": [
+      {"type":  "record", "name": "Rectangular", "fields":  [
+        {"name": "x", "type": "double"},
+        {"name": "y", "type": "double"}
+      ]},
+      {"type":  "record", "name": "Polar", "fields":  [
+        {"name": "rho", "type": "double"},
+        {"name": "theta", "type": "double"}
+      ]}
+    ]}
+  ]
+}
+```
 
 <table>
   <tr>
