@@ -460,3 +460,7 @@ A last example is when you want to optionally encode in a list, you can make a u
     <td>Edward</td>
   </tr>
 </table>
+
+##### End of stream
+
+To notify the end of the stream in the document, there must be an empty line. No further line would be decoded beyond.
