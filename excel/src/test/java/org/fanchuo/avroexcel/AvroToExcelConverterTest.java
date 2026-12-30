@@ -121,7 +121,7 @@ class AvroToExcelConverterTest {
   }
 
   @Test
-  public void validate() throws IOException {
+  public void validate() throws IOException, InterruptedException {
     ByteArrayOutputStream baos = new ByteArrayOutputStream();
     Schema date = new Schema.Parser().parse("{\"type\": \"int\", \"logicalType\": \"date\"}");
     Schema datetime =
@@ -159,7 +159,7 @@ class AvroToExcelConverterTest {
   }
 
   @Test
-  public void validate2() throws IOException {
+  public void validate2() throws IOException, InterruptedException {
     ByteArrayOutputStream baos = new ByteArrayOutputStream();
     Schema schema =
         Schema.createRecord(
@@ -197,7 +197,7 @@ class AvroToExcelConverterTest {
   }
 
   @Test
-  public void validate3() throws IOException {
+  public void validate3() throws IOException, InterruptedException {
     ByteArrayOutputStream baos = new ByteArrayOutputStream();
     Schema recordC =
         Schema.createRecord(
@@ -237,7 +237,7 @@ class AvroToExcelConverterTest {
   }
 
   @Test
-  public void validate4() throws IOException {
+  public void validate4() throws IOException, InterruptedException {
     ByteArrayOutputStream baos = new ByteArrayOutputStream();
     Schema enumA = Schema.createEnum("enumA", null, null, Arrays.asList("c", "d"));
     Schema schema =
@@ -264,7 +264,7 @@ class AvroToExcelConverterTest {
   }
 
   @Test
-  public void validateByteBuffer() throws IOException {
+  public void validateByteBuffer() throws IOException, InterruptedException {
     Schema bytes = Schema.create(Schema.Type.BYTES);
     Schema fixed = Schema.createFixed("myfixed", null, null, 4);
     Schema uuid = new Schema.Parser().parse("{\"type\": \"string\", \"logicalType\": \"uuid\"}");
@@ -335,7 +335,7 @@ class AvroToExcelConverterTest {
   }
 
   @Test
-  public void validate5() throws IOException {
+  public void validate5() throws IOException, InterruptedException {
     ByteArrayOutputStream baos = new ByteArrayOutputStream();
     Schema enumA = Schema.createEnum("enumA", null, null, Arrays.asList("c", "d"));
     Schema schema =

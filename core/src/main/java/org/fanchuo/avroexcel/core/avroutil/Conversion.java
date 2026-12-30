@@ -16,11 +16,11 @@ import org.fanchuo.avroexcel.core.encoder.IEncoderBuilder;
 public final class Conversion implements ValidationHandler, Consumer<ErrorMessage> {
   private ValidationHandler validationHandler = this;
   private Consumer<ErrorMessage> errorHandler = this;
-  private int bufferCapacity = 5;
+  private int bufferCapacity = 100;
 
   @Override
-  public ErrorMessage validate(Object address, GenericRecord genericRecord) {
-    return null;
+  public CompletableFuture<ErrorMessage> validate(Object address, GenericRecord genericRecord) {
+    return CompletableFuture.completedFuture(null);
   }
 
   @Override
@@ -48,7 +48,7 @@ public final class Conversion implements ValidationHandler, Consumer<ErrorMessag
       OutputStream outputStream,
       IDecoderBuilder decoderBuilder,
       IEncoderBuilder encoderBuilder)
-      throws IOException {
+      throws IOException, InterruptedException {
     try (GenericRecordIterator recordIterator = decoderBuilder.build(inputStream);
         GenericRecordConsumer recordConsumer =
             encoderBuilder.build(recordIterator.getSchema(), outputStream)) {
@@ -61,7 +61,7 @@ public final class Conversion implements ValidationHandler, Consumer<ErrorMessag
       Path outputFile,
       IDecoderBuilder decoderBuilder,
       IEncoderBuilder encoderBuilder)
-      throws IOException {
+      throws IOException, InterruptedException {
     try (GenericRecordIterator recordIterator = decoderBuilder.build(inputStream);
         GenericRecordConsumer recordConsumer =
             encoderBuilder.build(recordIterator.getSchema(), outputFile)) {
@@ -74,7 +74,7 @@ public final class Conversion implements ValidationHandler, Consumer<ErrorMessag
       OutputStream outputStream,
       IDecoderBuilder decoderBuilder,
       IEncoderBuilder encoderBuilder)
-      throws IOException {
+      throws IOException, InterruptedException {
     try (GenericRecordIterator recordIterator = decoderBuilder.build(inputFile);
         GenericRecordConsumer recordConsumer =
             encoderBuilder.build(recordIterator.getSchema(), outputStream)) {
@@ -87,7 +87,7 @@ public final class Conversion implements ValidationHandler, Consumer<ErrorMessag
       Path outputFile,
       IDecoderBuilder decoderBuilder,
       IEncoderBuilder encoderBuilder)
-      throws IOException {
+      throws IOException, InterruptedException {
     try (GenericRecordIterator recordIterator = decoderBuilder.build(inputFile);
         GenericRecordConsumer recordConsumer =
             encoderBuilder.build(recordIterator.getSchema(), outputFile)) {
@@ -95,64 +95,56 @@ public final class Conversion implements ValidationHandler, Consumer<ErrorMessag
     }
   }
 
-  private static class Msg {
-    public Msg(Future<ValidatedGenericRecord> future) {
-      this.future = future;
-    }
-
-    final Future<ValidatedGenericRecord> future;
-  }
-
   private void convert(GenericRecordIterator recordIterator, GenericRecordConsumer recordConsumer)
-      throws IOException {
-    final BlockingQueue<Msg> queue = new ArrayBlockingQueue<>(this.bufferCapacity);
-    ExecutorService executorService = Executors.newWorkStealingPool();
-    try {
-      executorService.execute(
-          () -> {
-            try {
-              ValidatedGenericRecord record;
+      throws IOException, InterruptedException {
+    final BlockingQueue<CompletableFuture<ValidatedGenericRecord>> queue =
+        new ArrayBlockingQueue<>(this.bufferCapacity);
+    Thread t =
+        new Thread(
+            () -> {
               try {
-                while ((record = recordIterator.readRecord()) != null) {
-                  final ValidatedGenericRecord r = record;
-                  queue.put(
-                      new Msg(
-                          executorService.submit(
-                              () -> {
-                                if (r.isValid()) {
-                                  ErrorMessage msg =
-                                      validationHandler.validate(
-                                          r.getAddress(), r.getGenericRecord());
-                                  if (msg != null) {
-                                    return new ValidatedGenericRecord(r.getAddress(), msg);
-                                  }
+                ValidatedGenericRecord record;
+                try {
+                  while ((record = recordIterator.readRecord()) != null) {
+                    final ValidatedGenericRecord r = record;
+                    final CompletableFuture<ValidatedGenericRecord> outFuture;
+                    if (r.isValid()) {
+                      CompletableFuture<ErrorMessage> future =
+                          validationHandler.validate(r.getAddress(), r.getGenericRecord());
+                      outFuture =
+                          future.thenApply(
+                              msg -> {
+                                if (msg != null) {
+                                  return new ValidatedGenericRecord(r.getAddress(), msg);
                                 }
                                 return r;
-                              })));
+                              });
+                    } else {
+                      outFuture = CompletableFuture.completedFuture(r);
+                    }
+                    queue.put(outFuture);
+                  }
+                } catch (IOException e) {
+                  queue.put(CompletableFuture.failedFuture(e));
                 }
-              } catch (IOException e) {
-                queue.put(new Msg(CompletableFuture.failedFuture(e)));
+                queue.put(CompletableFuture.completedFuture(null));
+              } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
               }
-              queue.put(new Msg(null));
-            } catch (InterruptedException e) {
-              Thread.currentThread().interrupt();
-            }
-          });
-
-      Msg msg;
+            });
+    t.start();
+    try {
       while (true) {
         try {
-          msg = queue.take();
-          if (msg.future == null) return;
-          ValidatedGenericRecord record = msg.future.get();
+          CompletableFuture<ValidatedGenericRecord> msg = queue.take();
+          ValidatedGenericRecord record = msg.get();
+          if (record == null) return;
           if (record.isValid()) {
             final GenericRecord r = record.getGenericRecord();
             recordConsumer.writeRecord(r);
           } else {
             errorHandler.accept(record.getErrorMessage());
           }
-        } catch (InterruptedException e) {
-          throw new IOException(e);
         } catch (ExecutionException e) {
           Throwable cause = e.getCause();
           if (cause instanceof IOException) throw (IOException) cause;
@@ -160,14 +152,7 @@ public final class Conversion implements ValidationHandler, Consumer<ErrorMessag
         }
       }
     } finally {
-      executorService.shutdown();
-      try {
-        while (true) {
-          if (executorService.awaitTermination(1L, TimeUnit.DAYS)) break;
-        }
-      } catch (InterruptedException e) {
-        Thread.currentThread().interrupt();
-      }
+      t.join();
     }
   }
 }
