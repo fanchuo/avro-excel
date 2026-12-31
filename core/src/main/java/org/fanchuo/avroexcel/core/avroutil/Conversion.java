@@ -13,9 +13,10 @@ import org.fanchuo.avroexcel.core.decoder.ValidatedGenericRecord;
 import org.fanchuo.avroexcel.core.encoder.GenericRecordConsumer;
 import org.fanchuo.avroexcel.core.encoder.IEncoderBuilder;
 
-public final class Conversion implements ValidationHandler, Consumer<ErrorMessage> {
+public final class Conversion implements ValidationHandler, Consumer<ErrorMessage>, ThreadFactory {
   private ValidationHandler validationHandler = this;
   private Consumer<ErrorMessage> errorHandler = this;
+  private ThreadFactory threadFactory = this;
   private int bufferCapacity = 100;
 
   @Override
@@ -33,8 +34,18 @@ public final class Conversion implements ValidationHandler, Consumer<ErrorMessag
     return this;
   }
 
+  @Override
+  public Thread newThread(Runnable r) {
+    return new Thread(r);
+  }
+
   public Conversion withCustomCheck(ValidationHandler validationHandler) {
     this.validationHandler = validationHandler;
+    return this;
+  }
+
+  public Conversion withThreadFactory(ThreadFactory threadFactory) {
+    this.threadFactory = threadFactory;
     return this;
   }
 
@@ -100,7 +111,7 @@ public final class Conversion implements ValidationHandler, Consumer<ErrorMessag
     final BlockingQueue<CompletableFuture<ValidatedGenericRecord>> queue =
         new ArrayBlockingQueue<>(this.bufferCapacity);
     Thread t =
-        new Thread(
+        this.threadFactory.newThread(
             () -> {
               try {
                 ValidatedGenericRecord record;
