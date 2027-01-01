@@ -135,15 +135,12 @@ public final class Conversion implements ValidationHandler, Consumer<ErrorMessag
                     }
                     queue.put(outFuture);
                   }
-                } catch (IOException e) {
-                  try {
-                    queue.put(CompletableFuture.failedFuture(e));
-                  } catch (IOException ex) {
-                    // Queue was closed, not supposed to happen
-                  }
+                } catch (InterruptedException e) {
+                  Thread.currentThread().interrupt();
+                  queue.crash(e);
+                } catch (Throwable e) {
+                  queue.crash(e);
                 }
-              } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
               } finally {
                 queue.shutdown();
               }
@@ -161,13 +158,14 @@ public final class Conversion implements ValidationHandler, Consumer<ErrorMessag
           } else {
             errorHandler.accept(record.getErrorMessage());
           }
-        } catch (ExecutionException e) {
+        } catch (ExecutionException | BufferProducerException e) {
           Throwable cause = e.getCause();
           if (cause instanceof IOException) throw (IOException) cause;
           else throw new IOException(cause);
         }
       }
     } finally {
+      queue.shutdown();
       t.join();
     }
   }
