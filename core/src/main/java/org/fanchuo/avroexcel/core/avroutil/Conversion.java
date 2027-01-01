@@ -108,8 +108,8 @@ public final class Conversion implements ValidationHandler, Consumer<ErrorMessag
 
   private void convert(GenericRecordIterator recordIterator, GenericRecordConsumer recordConsumer)
       throws IOException, InterruptedException {
-    final BlockingQueue<CompletableFuture<ValidatedGenericRecord>> queue =
-        new ArrayBlockingQueue<>(this.bufferCapacity);
+    final ObjectBuffer<CompletableFuture<ValidatedGenericRecord>> queue =
+        new ObjectBuffer<>(this.bufferCapacity);
     Thread t =
         this.threadFactory.newThread(
             () -> {
@@ -136,11 +136,16 @@ public final class Conversion implements ValidationHandler, Consumer<ErrorMessag
                     queue.put(outFuture);
                   }
                 } catch (IOException e) {
-                  queue.put(CompletableFuture.failedFuture(e));
+                  try {
+                    queue.put(CompletableFuture.failedFuture(e));
+                  } catch (IOException ex) {
+                    // Queue was closed, not supposed to happen
+                  }
                 }
-                queue.put(CompletableFuture.completedFuture(null));
               } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
+              } finally {
+                queue.shutdown();
               }
             });
     t.start();
@@ -148,8 +153,8 @@ public final class Conversion implements ValidationHandler, Consumer<ErrorMessag
       while (true) {
         try {
           CompletableFuture<ValidatedGenericRecord> msg = queue.take();
+          if (msg == null) return;
           ValidatedGenericRecord record = msg.get();
-          if (record == null) return;
           if (record.isValid()) {
             final GenericRecord r = record.getGenericRecord();
             recordConsumer.writeRecord(r);

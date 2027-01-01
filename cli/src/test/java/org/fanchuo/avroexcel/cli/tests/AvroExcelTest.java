@@ -9,12 +9,18 @@ import java.util.stream.Stream;
 import org.fanchuo.avroexcel.cli.AvroExcel;
 import org.fanchuo.avroexcel.testfiles.ExcelWorkbookDescriptor;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class AvroExcelTest {
 
   private static final Path TEST_OUTPUT_DIR = Path.of("build", "test-output");
+
+  @BeforeAll
+  public static void beforeClass() {
+    //
+  }
 
   @BeforeEach
   void setUp() throws IOException {
